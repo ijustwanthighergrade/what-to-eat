@@ -120,6 +120,134 @@ details { margin: 8px 0; }
 summary { cursor: pointer; }
 ol.help { padding-left: 1.3em; }
 
+/* ===== 電腦版排版（≥768px）。手機版（≤767px）完全不受下面規則影響 ===== */
+
+/* 768–1099px：兩欄，卡片依 HTML 原本順序自動填入 */
+@media (min-width: 768px) {
+  main {
+    max-width: 1600px;
+    padding: 8px 24px 40px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  main > .card { margin: 0; min-width: 0; }
+
+  /* 這四張橫跨兩欄；其餘（②③、⑤⑥）兩兩成對，所以整列都會填滿、不留空洞 */
+  #card-key,
+  #card-members,
+  #card-shops,
+  #card-data { grid-column: 1 / -1; }
+
+  .wheel-box { width: min(100%, var(--wheel-max, 300px)); margin: 8px auto; }
+  .shop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #category-list { max-height: 220px; overflow-y: auto; }
+}
+
+/* ≥1100px：三欄儀表板（3 列 × 3 欄，8 張卡片；高度夠時鎖成一個畫面，見下一個區塊） */
+@media (min-width: 1100px) {
+  .top { padding: 12px 12px 0; }
+  .top h1 { font-size: 1.5rem; }
+  .top .muted { margin: 0; }
+
+  main {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "key     key       data"
+      "members chooser   category"
+      "shops   shopwheel payer";
+    gap: 14px;
+    padding-top: 12px;
+  }
+  #card-key { grid-area: key; }
+  #card-data { grid-area: data; }
+  #card-members { grid-area: members; }
+  #card-chooser { grid-area: chooser; }
+  #card-category { grid-area: category; }
+  #card-shops { grid-area: shops; }
+  #card-shopwheel { grid-area: shopwheel; }
+  #card-payer { grid-area: payer; }
+
+  /* 金鑰：標題｜輸入列｜說明 details 同一排；說明文字與狀態各佔整列 */
+  #card-key {
+    padding: 10px 16px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+  }
+  #card-key > h2 { grid-column: 1; grid-row: 1; margin: 0; }
+  #card-key > .row { grid-column: 2; grid-row: 1; margin: 0; }
+  #card-key > .muted, #card-key > .status { grid-column: 1 / -1; }
+  #card-key > .status { min-height: 0; margin: 2px 0; }
+  #card-key > details { grid-column: 3; grid-row: 1; margin: 0; }
+  #card-key > details[open] { grid-column: 1 / -1; grid-row: auto; margin: 2px 0 0; }
+
+  /* 備份：標題｜按鈕列同一排；說明文字與狀態各佔整列 */
+  #card-data {
+    padding: 10px 16px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+  }
+  #card-data > h2 { grid-column: 1; grid-row: 1; margin: 0; }
+  #card-data > .row { grid-column: 2; grid-row: 1; margin: 0; }
+  #card-data > .muted, #card-data > .status { grid-column: 1 / -1; }
+  #card-data > .status { min-height: 0; margin: 2px 0; }
+
+  /* 四個轉盤方塊：轉盤在左（第 1 欄）、其餘內容在右（第 2 欄），標題橫跨兩欄 */
+  #card-chooser, #card-category, #card-shopwheel, #card-payer {
+    --wheel-max: 220px;
+    display: grid;
+    grid-template-columns: var(--wheel-max) minmax(0, 1fr);
+    column-gap: 16px;
+    align-content: start;
+  }
+  :is(#card-chooser, #card-category, #card-shopwheel, #card-payer) > * { grid-column: 2; margin-top: 0; }
+  :is(#card-chooser, #card-category, #card-shopwheel, #card-payer) > h2 { grid-column: 1 / -1; }
+  :is(#card-chooser, #card-category, #card-shopwheel, #card-payer) > .wheel-box {
+    grid-column: 1;
+    grid-row: 2 / span 12;
+    align-self: start;
+    margin: 0;
+    width: 100%;
+  }
+  :is(#card-chooser, #card-category, #card-shopwheel, #card-payer) > .row.center { justify-content: flex-start; }
+
+  /* ④ 店家：只佔一欄（約 450px 寬），篩選表單 2 欄、店家清單 1 欄；捲動由卡片整體負責 */
+  #card-shops .grid-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shop-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ≥1100px 且高度夠（≥700px）：鎖成一個畫面，頁首／頁尾自然高度，main 吃掉剩下的高度，
+   三列 = 金鑰／備份（auto）＋ 兩列各佔一半（minmax(0,1fr)）；內容太多時在卡片內捲動。
+   高度 < 700px 不套用這一塊：列高 auto、整頁可捲動、卡片不設 overflow。 */
+@media (min-width: 1100px) and (min-height: 700px) {
+  body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .top, .foot { flex: none; }
+  .foot { padding: 4px 12px 8px; }
+  .foot p { margin: 0; }
+  main {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding-bottom: 8px;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+  main > .card { min-height: 0; overflow-y: auto; }
+
+  /* 轉盤大小跟著視窗高度縮放（兩列轉盤方塊各約佔一半的高度） */
+  #card-chooser, #card-category, #card-shopwheel, #card-payer {
+    --wheel-max: clamp(130px, calc((100vh - 440px) / 2), 260px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
