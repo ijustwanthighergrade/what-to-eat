@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>今天吃什麼</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>今天吃什麼 <span aria-hidden="true">🎡</span></h1>
+    <p class="muted">誰來選、吃哪類、哪一家、誰付錢，交給轉盤決定。</p>
+  </header>
+
+  <main>
+    <!-- 金鑰設定 -->
+    <section class="card" id="card-key">
+      <h2>Google 金鑰設定</h2>
+      <p class="muted">找附近店家需要你自己的 Google Maps Platform 金鑰。金鑰只存在這台裝置的瀏覽器裡，只會送給 Google。</p>
+      <div class="row">
+        <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="貼上你的金鑰" aria-label="Google 金鑰">
+        <button id="key-save" type="button">儲存</button>
+        <button id="key-clear" type="button" class="secondary">清除</button>
+      </div>
+      <p id="key-status" class="status" role="status"></p>
+      <details>
+        <summary>怎麼申請金鑰？（快速說明）</summary>
+        <ol class="help">
+          <li>到 Google Cloud 建立專案並啟用帳單（每月有免費額度，超過才收費，詳見官方定價頁）。</li>
+          <li>啟用「Places API (New)」與「Maps JavaScript API」。</li>
+          <li>建立 API 金鑰，「應用程式限制」選網站，加入本頁網址；「API 限制」只勾上面兩個 API。</li>
+          <li>設定每日配額上限（建議 50）。預算警示只會寄信，不會自動停止收費。</li>
+          <li>回到這裡貼上金鑰、按儲存。</li>
+        </ol>
+        <p><a href="https://github.com/ijustwanthighergrade/what-to-eat/blob/HEAD/docs/%E9%87%91%E9%91%B0%E7%94%B3%E8%AB%8B%E6%95%99%E5%AD%B8.md" target="_blank" rel="noopener noreferrer">完整圖文步驟：金鑰申請教學</a>
+        ／ <a href="https://developers.google.com/maps/billing-and-pricing/pricing" target="_blank" rel="noopener noreferrer">官方定價頁</a></p>
+      </details>
+    </section>
+
+    <!-- ① 今天誰在 -->
+    <section class="card" id="card-members">
+      <h2><span class="step">①</span> 今天誰在</h2>
+      <ul id="member-list" class="plain"></ul>
+      <form id="member-form" class="row">
+        <input id="member-name" type="text" maxlength="40" placeholder="新增成員名字" aria-label="新增成員名字" autocomplete="off">
+        <button type="submit">新增</button>
+      </form>
+      <p id="member-note" class="muted"></p>
+    </section>
+
+    <!-- ② 誰來選 -->
+    <section class="card" id="card-chooser">
+      <h2><span class="step">②</span> 誰來選轉盤</h2>
+      <div class="wheel-box"><canvas id="wheel-chooser" aria-label="選擇者轉盤"></canvas></div>
+      <div class="row center">
+        <button id="spin-chooser" type="button">轉！</button>
+        <button id="skip-chooser" type="button" class="secondary">跳過</button>
+      </div>
+      <p id="msg-chooser" class="msg" role="status"></p>
+      <p id="result-chooser" class="result" role="status"></p>
+    </section>
+
+    <!-- ③ 料理類別 -->
+    <section class="card" id="card-category">
+      <h2><span class="step">③</span> 吃哪一類</h2>
+      <div class="wheel-box"><canvas id="wheel-category" aria-label="料理類別轉盤"></canvas></div>
+      <div class="row center">
+        <button id="spin-category" type="button">轉！</button>
+        <button id="skip-category" type="button" class="secondary">跳過（自己輸入搜尋字）</button>
+      </div>
+      <p id="msg-category" class="msg" role="status"></p>
+      <p id="result-category" class="result" role="status"></p>
+      <details>
+        <summary>編輯類別</summary>
+        <ul id="category-list" class="plain"></ul>
+        <form id="category-form" class="row">
+          <input id="category-label" type="text" maxlength="40" placeholder="類別名稱" aria-label="類別名稱" autocomplete="off">
+          <input id="category-query" type="text" maxlength="60" placeholder="搜尋字（可留空＝同名稱）" aria-label="搜尋字" autocomplete="off">
+          <button type="submit">新增類別</button>
+        </form>
+        <button id="category-reset" type="button" class="secondary">還原預設類別</button>
+      </details>
+    </section>
+
+    <!-- ④ 附近店家 -->
+    <section class="card" id="card-shops">
+      <h2><span class="step">④</span> 附近店家</h2>
+      <div class="grid-form">
+        <label>搜尋字
+          <input id="search-query" type="text" maxlength="60" placeholder="例如：拉麵" autocomplete="off">
+        </label>
+        <label>距離
+          <select id="opt-radius"></select>
+        </label>
+        <label>每人預算
+          <select id="opt-budget"></select>
+        </label>
+        <label>最近幾天吃過的不再出現
+          <input id="opt-exclude-days" type="number" min="0" max="365" step="1">
+        </label>
+        <label class="check"><input id="opt-open-now" type="checkbox"> 只看營業中</label>
+        <label class="check"><input id="opt-unknown-price" type="checkbox"> 包含價位未知的店</label>
+      </div>
+      <div class="row">
+        <button id="btn-search" type="button">找附近店家</button>
+      </div>
+      <div id="shops-need-key" class="notice" hidden>
+        找店需要 Google 金鑰：請到上方「Google 金鑰設定」填入，或照
+        <a href="https://github.com/ijustwanthighergrade/what-to-eat/blob/HEAD/docs/%E9%87%91%E9%91%B0%E7%94%B3%E8%AB%8B%E6%95%99%E5%AD%B8.md" target="_blank" rel="noopener noreferrer">金鑰申請教學</a>
+        申請。沒有金鑰時，仍可在下方手動輸入店名。
+      </div>
+      <div id="shops-error" class="error" role="alert" hidden></div>
+      <p id="shops-stats" class="muted" role="status"></p>
+
+      <div id="gmaps-block" class="gmaps-data" translate="no" hidden>
+        <p class="attribution"><span class="gmaps-badge" translate="no">Google Maps</span> 提供的店家資料</p>
+        <ul id="shop-list" class="shop-list"></ul>
+      </div>
+
+      <h3>手動輸入店名</h3>
+      <p class="muted">這是你自己的店名清單，會存在這台裝置上，也可以加進轉盤。</p>
+      <form id="manual-form" class="row">
+        <input id="manual-name" type="text" maxlength="40" placeholder="店名" aria-label="手動輸入店名" autocomplete="off">
+        <button type="submit">加入</button>
+      </form>
+      <ul id="manual-list" class="plain"></ul>
+    </section>
+
+    <!-- ⑤ 店家轉盤 -->
+    <section class="card" id="card-shopwheel">
+      <h2><span class="step">⑤</span> 吃哪一家</h2>
+      <p id="shopwheel-count" class="muted"></p>
+      <div class="wheel-box"><canvas id="wheel-shop" aria-label="店家轉盤"></canvas></div>
+      <div class="row center">
+        <button id="spin-shop" type="button">轉！</button>
+      </div>
+      <p id="msg-shop" class="msg" role="status"></p>
+      <div id="result-shop" class="result-card" role="status" hidden></div>
+    </section>
+
+    <!-- ⑥ 誰付錢 -->
+    <section class="card" id="card-payer">
+      <h2><span class="step">⑥</span> 誰付錢</h2>
+      <label class="check"><input id="fair-mode" type="checkbox"> 公平模式（最近 14 天付越多次，越不容易被抽到）</label>
+      <ul id="payer-weights" class="plain"></ul>
+      <div class="wheel-box"><canvas id="wheel-payer" aria-label="付款者轉盤"></canvas></div>
+      <div class="row center">
+        <button id="spin-payer" type="button">轉！</button>
+        <button id="confirm-payer" type="button" class="secondary" disabled>確認付款</button>
+      </div>
+      <p id="msg-payer" class="msg" role="status"></p>
+      <p id="result-payer" class="result" role="status"></p>
+      <details>
+        <summary>付款紀錄</summary>
+        <ul id="payment-list" class="plain"></ul>
+      </details>
+    </section>
+
+    <!-- 匯出匯入 -->
+    <section class="card" id="card-data">
+      <h2>備份與還原</h2>
+      <p class="muted">匯出的 JSON 檔不含金鑰。匯入會覆蓋目前的成員、類別、設定與紀錄。</p>
+      <div class="row">
+        <button id="btn-export" type="button">匯出 JSON</button>
+        <label class="file-btn secondary">匯入 JSON
+          <input id="file-import" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p id="data-status" class="status" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="foot muted">
+    <p>店家資料來自 <span translate="no">Google Maps</span>。本站為純靜態網頁，沒有後端、不蒐集任何資料。</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

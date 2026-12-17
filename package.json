@@ -1,0 +1,11 @@
+{
+  "name": "what-to-eat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "今天吃什麼：轉盤網頁（自帶 Google 金鑰、純靜態）",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node scripts/serve.js"
+  }
+}
